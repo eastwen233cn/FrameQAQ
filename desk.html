@@ -1,0 +1,590 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Frame · 控制中心</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1440px;padding:24px;background:#f4f4f2;color:#171717;font:17px/1.6 ui-rounded,"Microsoft YaHei UI",system-ui,sans-serif}
+header,footer,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{border-bottom:1px solid #ccc;padding-bottom:19px}b{font-size:29px;margin-right:auto;letter-spacing:-1px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:24px 0}article{border-radius:26px;padding:26px;background:white;min-width:0}article:first-child{text-align:center;background:radial-gradient(#e1e1e1 .75px,transparent .8px) 0 0/11px 11px,white}
+img{width:min(100%,324px);margin:16px auto;display:block;background:white;border-radius:16px}h1{font-size:34px;margin:26px 0 0}h2{font-size:22px;margin:0 0 10px}p{margin:6px 0 16px;overflow-wrap:anywhere}small,summary{color:#555;font-size:15px}summary{cursor:pointer;padding:14px 0}button,a,select{cursor:pointer;padding:10px 16px;font:inherit;background:white;border:1px solid #ccc;border-radius:16px;color:inherit;text-decoration:none;max-width:100%}a{background:#161616;color:white}button:hover{border-color:black}hr{border:0;border-top:1px solid #ddd;margin:20px 0}#note{background:#202020;color:white;border-radius:14px;padding:14px}#note:empty{display:none}#devices{white-space:pre-wrap}footer{justify-content:space-between}select{width:100%}@media(max-width:740px){main{grid-template-columns:1fr}body{padding:14px}}
+#manager{width:min(1060px,96vw);height:min(810px,92dvh);border:0;border-radius:24px;padding:24px;background:#fafaf9;color:#181818}
+#manager::backdrop{background:#1118}
+#manager input:not([type=checkbox]),#manager select{padding:11px;border:1px solid #ccc;background:white;font:inherit;min-width:0;width:100%;border-radius:12px}
+#tools{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px;margin-top:16px}
+#libraryGrid{display:grid;grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:20px}
+#names{max-height:56dvh;overflow:auto}
+#names button{display:block;width:100%;margin:0 0 6px;text-align:left;overflow-wrap:anywhere}
+#manager .dark{background:#141414;color:white}
+#settings{background:white;border-radius:18px;padding:18px;overflow-wrap:anywhere}
+#settings label{display:block;margin:10px 0;font-size:16px}
+#report,#notice{white-space:pre-wrap;font-size:15px;margin:12px 0}
+@media(max-width:720px){#libraryGrid,#tools{grid-template-columns:1fr}#names{max-height:23dvh}#manager{padding:12px}}
+[hidden]{display:none!important}
+#connections{padding:22px}
+#connections.remoteMode{background:white}
+#connectSwitch{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:#eeefed;padding:5px;border-radius:18px;margin-bottom:20px}
+#connectSwitch button{border:0;background:transparent;border-radius:14px;min-height:48px;padding:10px 5px;font-size:17px;font-weight:600;color:#41413f}
+#connectSwitch [aria-pressed=true]{background:#151515;color:white}
+#connectSwitch button:focus-visible{outline:2px solid #5385bf;outline-offset:2px}
+#linkBadge{font-size:12px;font-weight:500;border:1px solid currentColor;padding:2px 6px;margin-left:7px;border-radius:12px;white-space:nowrap}
+#remotePanel{text-align:left;overflow-wrap:anywhere}
+#remotePanel p,#remotePanel small{font-size:15px;line-height:1.6;color:#555}
+#remotePanel button{margin:4px 0}
+#remotePanel #enableRemote,#remotePanel #makeInvite{background:#131313;color:white;border-color:#131313}
+#remotePanel #enableRemote{width:100%;min-height:48px}
+#remotePanel #remoteNote{color:#8b4219}
+#remotePanel #inviteNote{text-align:center}
+#remotePanel #quickState:empty,#remotePanel #remoteNote:empty{display:none}
+#remotePanel #remoteFlows:not(:empty){margin-bottom:12px}
+@media(max-width:520px){#connections{padding:14px}#connectSwitch button{font-size:15px}#linkBadge{display:block;margin:3px auto 0;width:fit-content}}
+#remotePanel summary{font-weight:600;cursor:pointer}
+#remotePanel input:not([type=checkbox]),#remotePanel select{width:100%;font:inherit;padding:10px;border-radius:12px;border:1px solid #ccc;margin:5px 0}
+#remotePanel input[type=checkbox]{width:auto;margin-right:8px}
+.grantHead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px}
+#remotePanel #grantHint{margin:4px 0 10px}
+#remoteFlows input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#151515;margin-right:10px}
+#remoteFlows label{cursor:pointer}
+#enableRemote:disabled{opacity:.48;cursor:not-allowed}
+#remoteFlows{max-height:230px;overflow:auto}
+#remoteFlows label{display:block;padding:8px;border-bottom:1px solid #eee}
+#invitePic{display:block;width:min(300px,100%);margin:16px auto}
+#remoteNote{color:#8b4219}
+#tsHelp ol{padding-left:23px}#tsHelp li{margin:12px 0;line-height:1.65;font-size:15px}
+#tsHelp a{padding:0;border:none;text-decoration:underline}#tsHelp .cmd{background:#f4f4f2;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 10px;border-radius:12px;margin-top:7px}
+#tsHelp .cmd button{flex-shrink:0;font-size:14px;padding:6px 10px}
+#remotePanel #modeNotice{padding:10px 14px;border-radius:12px;background:#f4f4f2;color:#454545;line-height:1.65;margin:10px 0 14px}
+html.night{color-scheme:dark}
+.night body{background:#151716;color:#f2f4f3}
+.night article,.night article:first-child,.night #connections.remoteMode,.night #settings,.night #manager,.night #guide{background:#222523;color:#f4f5f4}
+.night small,.night summary,.night #remotePanel :is(p,small){color:#c0c8c4}
+.night button,.night select,.night #manager select,.night #manager input:not([type=checkbox]),.night #connectSwitch,.night #remotePanel #modeNotice,.night #tsHelp .cmd{background:#303531;border-color:#59625c;color:#eef4f0}
+.night #connectSwitch button{color:#dce4df}
+.night #connectSwitch [aria-pressed=true],.night #manager .dark,.night #open,.night #remotePanel #enableRemote,.night #remotePanel #makeInvite{background:#c5e8dc;color:#112922}
+.night #remotePanel #remoteNote{color:#ffc38c}
+.night header,.night hr{border-color:#464c49}
+</style>
+<header><b>◩ Frame</b><small>1.1.0-beta.2　/　控制中心 · 界面 B02</small><button id="guideBtn">入门</button><button id="libraryBtn">工作流管理</button><a id="open" target="_blank" rel="noreferrer">电脑创作 ↗</a></header>
+<h1>连接你的手机</h1><small id="portTip"></small><p id="connectionHint">手机和电脑连接同一 Wi-Fi 或个人热点后，扫码进入创作。</p>
+<p id="note" role="status"></p>
+<main><article id="connections">
+<div id="connectSwitch" role="group" aria-label="手机连接方式">
+<button id="lanChoice" aria-pressed="true" aria-controls="lanPanel">局域网连接</button>
+<button id="remoteChoice" aria-pressed="false" aria-controls="remotePanel">远程连接<span id="linkBadge" hidden></span></button>
+</div>
+<section id="lanPanel" aria-labelledby="lanChoice"><select id="nets" aria-label="网络"></select><img id="qr" hidden alt="配对二维码"><p id="diag"></p><p id="arrival"></p><small>二维码可控制本机生成任务，请勿分享</small><p><button id="refresh">刷新网络</button></p>
+<details><summary>手机扫码超时？</summary><p id="test"></p><p id="scope"></p>
+<button id="allow">修复手机热点连接</button> <button id="remove">移除放行规则</button></details></section><section id="remotePanel" aria-labelledby="remoteChoice" hidden>
+<div id="remoteStart">
+<label>连接方式<select id="networkMode" aria-describedby="modeNotice"><option value="ts">私人连接 · Tailscale（推荐）</option><option value="quick">Cloudflare 临时连接 · 测试</option><option value="cf">Cloudflare Tunnel + Access</option></select></label>
+<p id="modeNotice" role="status"></p>
+<div id="quickHelp" hidden><p>仅支持 Windows x64。本包未附连接组件，开启时如缺失将尝试下载并校验。</p><label>到期自动关闭<select id="quickHours"><option value="1">1 小时</option><option value="4">4 小时</option><option value="8">8 小时</option></select></label></div><div id="manualHelp"><p id="fixedHelp">仅将专用 HTTPS 地址转发到 <code>http://127.0.0.1:8770</code>。不要转发 8765、8767 或 ComfyUI 的端口。仅限本人使用。</p>
+<details id="tsHelp" open><summary>首次连接教程 · 手机流量生图</summary>
+<p>两台设备通过 Tailscale 组成私人网络。内容端到端加密，账号与设备信息由第三方处理。仅在自己的设备上使用。</p>
+<ol>
+<li><strong>安装并登录。</strong>电脑和手机打开 <a href="https://tailscale.com/download" target="_blank" rel="noopener noreferrer">Tailscale 官网</a>，安装各自版本，登录同一私人网络。手机允许 VPN 配置并保持连接。</li>
+<li><strong>电脑打开 PowerShell。</strong>在开始菜单搜索 PowerShell。先查看已有服务。若 443 已配置其他站点，请勿覆盖。<div class="cmd"><code>tailscale serve status</code><button type="button">复制</button></div></li>
+<li><strong>开启私人转发。</strong>仅在端口空闲时运行下面这条命令。如提示开启 HTTPS，按提示打开官方授权链接。不要启用 Funnel。<div class="cmd"><code>tailscale serve --bg 8770</code><button type="button">复制</button></div></li>
+<li><strong>填写下方地址。</strong>复制终端返回的 https:// 开头、.ts.net 结尾的地址。也可以把包含这个地址的整段结果粘进地址栏。此时 Frame 尚未开启，先不要测试网页。</li>
+<li><strong>勾选可信工作流。</strong>点「读取可授权工作流」，选择至少一项，点「开启个人远程入口」。账号密码可留空。再点「生成两分钟一次性配对码」。</li>
+<li><strong>手机验证。</strong>关掉 Wi-Fi，保留 Tailscale 连接，用系统浏览器扫码确认绑定。电脑需保持运行且不休眠。</li>
+</ol>
+<p>结束时在 Frame 关闭远程入口。如需取消刚才创建的专用 443 转发，先查状态，确认没有其他服务依赖它再运行下面的命令。</p>
+<div class="cmd"><code>tailscale serve --https=443 off</code><button type="button">复制</button></div>
+</details>
+<div id="cfHelp" hidden><p>先在 Cloudflare Access 对专用域名设置仅本人邮箱可访问，再配置 Tunnel 的公开主机名指向上述本机地址。禁止缓存和脚本改写。检查未登录浏览器会被拦截后继续。</p><label><input type="checkbox" id="cfOk"> 已在 Cloudflare 配置并验证 Access</label></div>
+<label><span id="urlCaption">外部 HTTPS 地址</span><input id="remoteUrl" placeholder="https://电脑名.网络名.ts.net"></label>
+<p>默认仅扫码。若需要在外直接登录，可同时填写独立账号密码。重启 Frame 会清除授权及密码。</p>
+<input id="remoteUser" placeholder="可选账号" autocomplete="off"><input id="remotePass" type="password" placeholder="可选独立密码，至少 14 位" autocomplete="new-password">
+</div><div class="grantHead"><strong>选择可远程运行的工作流</strong><button id="scanFlows">刷新列表</button></div><p id="grantHint" role="status">正在读取工作流…</p><div id="grantList" hidden><input type="search" id="remoteSearch" placeholder="筛选名称"><div id="remoteFlows"></div></div>
+<label><input type="checkbox" id="advancedRemote"> 允许调整采样、尺寸及 LoRA 权重</label>
+<p>仅勾选可信工作流。请先检查提示词和结果是否含私人内容。授权会开放其提示词、部分参数及生成结果，复杂节点可能使用原配置。电脑保持联网且不休眠。开启期间暂停 Frame 空闲退出。</p>
+<button id="enableRemote" disabled>开启个人远程入口</button></div>
+<div id="remoteOn" hidden><p id="remoteAddress"></p><button id="makeInvite">生成两分钟一次性配对码</button> <button id="cancelInvite">作废配对码</button> <button id="disableRemote">关闭并撤销所有授权</button>
+<img id="invitePic" hidden alt="一次性绑定码"><p id="inviteNote"></p>
+<h3>已登录设备</h3><button id="listDevices">刷新设备</button><div id="remoteClients"></div><small>撤销只使该会话失效。若密码泄露请关闭入口并换密码。关闭后请另行停止不再需要的外部转发。</small></div>
+<button id="cancelQuick" hidden>取消启动</button><p id="quickState" role="status"></p><p id="remoteNote" role="status"></p></section>
+</article>
+<article><h2>运行状态</h2><details id="firstRun"><summary>首次使用 · 环境检查</summary>
+<ol style="padding-left:1.4em;overflow-wrap:anywhere">
+<li id="checkNode"></li><li id="checkComfy"></li><li id="checkModels"></li><li id="checkPhone"></li></ol>
+<small>用电脑和手机分别进入「工具 → 跨设备同步」可加入同一共享库。配对码只给可信设备。临时断开共享请切回独立模式，如需让旧配对码失效请退出并重启 Frame。</small></details><p id="state">检查 ComfyUI…</p><div id="emptyFlows" hidden><p id="flowReason"></p><p>已有模板库？请选择包含 mobile_spec.json 和 mobile_templates 的可信整合包目录。</p><p>以前在 Frame 导入过 JSON？请把旧版 workflows 文件夹中的内容复制到新版同名文件夹，保留分类，跳过重名文件，再点「重新连接 ComfyUI」。</p></div><button id="reconnect">重新连接 ComfyUI</button><br><small id="gpu"></small><hr><h2>ComfyUI 目录</h2><p id="root" style="overflow-wrap:anywhere"></p><p id="specDir" style="overflow-wrap:anywhere"></p><button id="detect">检测相邻目录</button> <button id="folder">选择整合包目录</button>
+<div id="folderPane" hidden style="padding:12px;border:1px solid #ddd;border-radius:14px;margin-top:10px">
+<button id="disks">磁盘</button> <button id="upDir">上一级</button> <button id="closeDir">收起</button>
+<p id="whereDir" style="overflow-wrap:anywhere" role="status"></p>
+<div id="folders" style="max-height:220px;overflow:auto"></div>
+</div>
+<p><label for="dirInput">或粘贴本机目录路径</label></p>
+<div style="display:flex;gap:8px;flex-wrap:wrap"><input id="dirInput" style="flex:1;min-width:0;padding:10px;font:inherit" placeholder="D:\ComfyUI_windows_portable" autocomplete="off"><button id="dirSave">保存目录</button></div>
+<small>请只保存可信目录，重启时可能自动运行其中的程序。</small>
+<p role="status" id="dirResult" style="overflow-wrap:anywhere"></p><details><summary>启动说明</summary>可使用已运行的本机 ComfyUI。自动启动支持含 python 或 python_embeded 的整合包。端口在 comfy-port.txt 设置。</details><hr><h2>最近访问</h2><p id="devices"></p><small>显示已配对设备上次请求的时间。</small><hr><h2>导入工作流</h2><p><input id="jsonFile" type="file" accept=".json" style="max-width:100%"></p>
+<p><input id="category" placeholder="分类，例如 人像" style="padding:10px;width:100%;font:inherit"></p>
+<button id="importBtn">导入工作流 JSON</button><p><small>支持 API JSON 和基础画布。扩展节点请用 API 格式。仅导入可信工作流，文件保存在 workflows 中。手机可读取。</small></p></article></main>
+<dialog id="manager" aria-label="工作流管理">
+<header><b>工作流管理</b><button id="audit">检查全部</button><button id="reload">刷新</button><button onclick="$('manager').close()">完成</button></header>
+<div id="tools"><input type="search" id="query" placeholder="搜索名称、分类或底模"><select id="filter"></select><select id="view"><option value="active">可用列表</option><option value="pin">已置顶</option><option value="hidden">已隐藏</option></select></div>
+<details id="auditBox" hidden><summary id="auditSummary"></summary><div id="auditRows" style="max-height:26vh;overflow:auto"></div></details><p id="notice" role="status"></p>
+<div id="libraryGrid"><aside id="names"></aside>
+<div id="settings" hidden><img id="workflowCover" hidden style="width:96px;height:96px;object-fit:cover" alt="封面"><label>工作流封面<input type="file" accept="image/*" id="pickCover"></label><button id="dropCover">清除封面</button>
+<small id="origin"></small>
+<label>显示名称<input id="titleEdit" maxlength="240"></label>
+<label>分类 · 可直接输入新名称<input id="groupEdit" list="groups" maxlength="100"></label><datalist id="groups"></datalist>
+<label>排序 · 数值小的优先<input id="rank" type="number" min="0" max="9999"></label>
+<label><input type="checkbox" id="pinned"> 在分类中置顶</label>
+<nav><button class="dark" id="commit">保存修改</button><button id="archive">隐藏</button></nav>
+<hr><nav><button id="check">检查节点和模型</button><button id="export">导出 API JSON</button></nav>
+<p id="report"></p><small>隐藏只影响列表，原始文件保留。导出包含提示词和节点输入，分享前请检查隐私信息。</small>
+</div></div>
+</dialog>
+<dialog id="guide" style="width:min(510px,94vw);border:1px solid #ddd;border-radius:24px;padding:26px">
+<small id="guideStep"></small><h2 id="guideTitle"></h2><p id="guideText"></p><p id="guideState" style="padding:14px;background:#e6f0eb;color:#20473e;border-radius:12px;overflow-wrap:anywhere"></p>
+<button id="guideAction"></button><hr><button id="skipGuide">稍后再看</button> <button id="prevGuide">上一步</button> <button class="dark" id="nextGuide">下一步</button></dialog>
+<p hidden id="outdated" role="alert">后台和控制中心版本不同。请先退出旧版，再运行 Frame.vbs。</p>
+<footer><small><label><input type="checkbox" id="autoExit"> 所有页面断开且队列空闲约一分钟后退出 Frame</label><br>默认持续运行。手机锁屏也可能断开，退出 Frame 不会关闭 ComfyUI。</small><button id="stop">退出 Frame</button></footer>
+<script>
+function deskTheme(){
+ let mode='auto'
+ try{mode=JSON.parse(localStorage.getItem('theme'))||mode}catch{}
+ document.documentElement.classList.toggle('night',mode==='night'||mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches)
+}
+deskTheme()
+window.addEventListener('storage',deskTheme)
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',deskTheme)
+
+const $=id=>document.getElementById(id),token=location.hash.slice(1)||sessionStorage.control
+sessionStorage.control=token;history.replaceState(null,'','/desk')
+let rows=[],timer
+if(location.port!=='8765')$('portTip').textContent='原端口正被占用，已切换到 8767。请重新扫码，旧端口的放行规则不适用于这里。'
+async function call(path,body){
+ const r=await fetch('/desk/'+path,{method:'POST',body,headers:{'X-Control':token}})
+ if(!r.ok)throw Error('控制页已失效，请重新启动 Frame')
+ const data=await r.json()
+ if(data.msg)$(['detect','selectDetected','folder','saveRoot'].includes(path.split('?')[0])?'dirResult':'note').textContent=data.msg
+ return data
+}
+$('importBtn').onclick=async()=>{
+ try{
+ const file=$('jsonFile').files[0]
+ if(!file||file.size>3000000)throw Error('请选择 3 MB 以内的工作流 JSON')
+ await call('import',JSON.stringify({name:file.name.replace(/\.json$/i,''),group:$('category').value.trim(),data:JSON.parse(await file.text())}))
+ }catch(e){fail(e)}
+}
+$('reconnect').onclick=async()=>{try{await call('connect');await update()}catch(e){fail(e)}}
+function fail(e){$('note').textContent=e.message}
+$('autoExit').onchange=async e=>{
+ const el=e.target;el.disabled=true
+ try{await call('auto?enabled='+(el.checked?'1':'0'))}catch(err){el.checked=!el.checked;fail(err)}finally{el.disabled=false}
+}
+async function update(){
+ const s=await call('status')
+ if(!$('autoExit').disabled)$('autoExit').checked=!!s.automatic
+ const current=rows[$('nets').selectedIndex]
+ if(s.addresses&&current&&!s.addresses.includes(new URL(current.url).hostname)){
+ $('note').textContent='网络地址已变化，已更新二维码。请确认 WLAN 后重新扫码。'
+ await refresh()
+ }
+ const hit=s.hits.find(h=>!rows.some(c=>new URL(c.url).hostname===h.ip))
+ $('arrival').textContent=!hit?'尚未收到其他设备请求':hit.ip+' · '+Math.max(0,Math.round((Date.now()-hit.time)/1000))+' 秒前 · '+(hit.paired?'配对成功':hit.path==='/object_info'?'密钥失效，请重新扫码':'网页请求已到达')
+ $('state').textContent=(s.connection.ready?'● ':'○ ')+s.connection.message
+ $('reconnect').disabled=s.connection.message.startsWith('正在')
+ $('emptyFlows').hidden=!s.flowHint
+ $('flowReason').textContent=s.flowHint||''
+ const info=s.connection
+ $('checkNode').textContent='Node.js '+s.nodeVersion+(parseInt(s.nodeVersion,10)>=22?' · 版本满足要求':' · 建议升级至 22 或更高版本')
+ $('checkComfy').textContent=info.ready?'已读取 ComfyUI 节点列表':'先在电脑启动 ComfyUI，核对地址 '+s.base+'，端口可在 comfy-port.txt 修改'
+ $('checkModels').textContent=!info.ready?'连接后自动检查模型与工作流':info.models?'可选择标准文生图，先用默认参数生成一张。':info.workflows>0?'请在右侧选择已导入的工作流。':info.unets?'检测到分体底模，导入与它匹配的 API 工作流。':'尚未发现可用入口，请检查模型目录或导入工作流。'
+ $('checkPhone').textContent=hit?.paired?'收到配对设备请求。':rows.length?'手机扫描左侧二维码。超时可展开「手机扫码超时？」排查。':'没有可用的局域网地址，请检查电脑 WLAN。'
+ $('outdated').hidden=s.build==='polish1';if($('guide').open)guideView()
+ $('gpu').textContent=s.gpu
+ $('devices').textContent=s.clients.join('\n')||'等待手机首次访问'
+ $('specDir').textContent=s.templateDir?'工作流来源 · '+s.templateDir:''
+ $('root').dataset.path=s.root||''
+ $('root').textContent=s.root||'未设置 · 可连接现有服务'
+}
+function draw(){
+ const c=rows[$('nets').selectedIndex]
+ $('qr').hidden=!c?.img;if(!c?.img)$('qr').removeAttribute('src');$('allow').disabled=!c?.gw
+ if(!c){$('diag').textContent='未找到可用网络，请连接手机热点后刷新。';$('test').textContent='没有找到局域网，请检查 Wi-Fi 后刷新';$('scope').textContent='';return}
+ $('diag').textContent=c.url+'ping · '+(c.ok?'电脑自测通过':'本机访问失败，请检查网卡')
+ if(c.img)$('qr').src=c.img
+ $('test').textContent='先用手机浏览器打开 '+c.url+'ping 查看能否连通。'
+ $('scope').textContent=c.gw?'仅限电脑连接自己的手机热点时使用。将允许网关 '+c.gw+' 访问本机 '+new URL(c.url).hostname+' 上 Node.js 的 TCP '+location.port+' 端口，适用所有网络配置文件。换网络前请移除。':'未识别网关，无法自动修复。'
+}
+async function refresh(){
+ const d=await call('cards');rows=d.cards
+ $('open').href='/#desktop=1&key='+d.key
+ const preferred=rows.findIndex(c=>c.ok&&c.gw&&/wi-fi|wlan|无线/i.test(c.name))
+ if(preferred>0)rows.unshift(...rows.splice(preferred,1))
+ $('nets').replaceChildren(...rows.map(c=>new Option(c.name+' · '+new URL(c.url).hostname)))
+ draw()
+}
+$('nets').onchange=draw
+$('refresh').onclick=()=>refresh().catch(fail)
+$('detect').onclick=async()=>{
+ try{
+ const {paths,msg}=await call('detect')
+ if(!paths?.length&&$('guide').open)return alert(msg||'请在控制中心手动选择目录')
+ for(const path of paths||[]){
+ if(!confirm('使用以下目录？若为便携整合包，下次启动可能运行其中的 Python 和 ComfyUI。请仅选择可信目录。\n'+path))continue
+ await call('selectDetected?path='+encodeURIComponent(path));await update();break
+ }
+ }catch(e){fail(e)}
+}
+const dirInput=$('dirInput'),dirResult=$('dirResult')
+let browseSerial=0
+async function browseDir(path){
+ const serial=++browseSerial
+ const pane=$('folderPane'),list=$('folders'),where=$('whereDir')
+ pane.hidden=false;list.replaceChildren();where.textContent='正在读取目录…'
+ $('upDir').disabled=true
+ try{
+ const data=await call('folder',JSON.stringify({path}))
+ if(serial!==browseSerial)return
+ if(!data.dirs){where.textContent=data.msg||'请退出 Frame 后重新启动新版服务。';return}
+ $('upDir').disabled=!data.path
+ $('upDir').onclick=()=>browseDir(data.parent||'')
+ if(data.path)dirInput.value=data.path
+ where.textContent=data.path?data.path+' · '+(data.spec?'找到模板库 '+data.spec+'，点击下方「保存目录」应用。':data.standard?'发现 ComfyUI 画布目录，可通过「导入工作流」导入可信 JSON。':'未找到模板库，请进入子目录或返回上一级。'):'选择磁盘'
+ for(const dir of data.dirs){
+ const row=document.createElement('button')
+ row.textContent='▸ '+(data.path?dir.split(/[\\/]/).pop():dir)
+ row.style.cssText='display:block;width:100%;text-align:left;overflow-wrap:anywhere;margin:3px 0'
+ row.onclick=()=>browseDir(dir)
+ list.append(row)
+ }
+ list.scrollTop=0
+ }catch(e){where.textContent=e.message}
+}
+$('folder').onclick=()=>browseDir($('root').dataset.path||'')
+$('disks').onclick=()=>browseDir('')
+$('closeDir').onclick=()=>{browseSerial++;$('folderPane').hidden=true}
+$('dirSave').onclick=async()=>{
+ const path=dirInput.value.trim()
+ if(!path){dirResult.textContent='请先选择或粘贴目录。';dirInput.focus();return}
+ $('dirSave').disabled=true
+ dirResult.textContent='正在检查目录…'
+ try{
+  const data=await call('saveRoot',JSON.stringify({path}))
+  if(data.saved){browseSerial++;$('folderPane').hidden=true;dirInput.value=data.path;await update()}
+ }catch(e){dirResult.textContent=e.message}
+ finally{$('dirSave').disabled=false}
+}
+dirInput.onkeydown=e=>{if(e.key==='Enter')$('dirSave').click()}
+$('allow').onclick=()=>{
+ const c=rows[$('nets').selectedIndex]
+ if(c?.gw&&confirm($('scope').textContent+' 确认继续？'))call('allow?ip='+new URL(c.url).hostname+'&gw='+c.gw).catch(fail)
+}
+$('remove').onclick=()=>{if(confirm('删除 Frame 当前端口 的热点放行规则？'))call('remove').catch(fail)}
+let step=0
+const guideSteps=[
+ ['连接 ComfyUI','如果已在运行，Frame 会自动连接。便携包可以先查找相邻目录，选中后重启生效。','checkComfy','检测相邻目录','detect'],
+ ['选择创作模板','完整模型可以直接使用标准文生图。分体模型建议导入已经在 ComfyUI 跑通过的 API JSON。可在工作流管理中检查全部模板。','checkModels','管理工作流','libraryBtn'],
+ ['生成第一张图','选工作流，试着输入「a small cabin in a snowy forest, warm window light」。保留默认参数，点击生成图片。','state','电脑创作 ↗','open'],
+ ['连接手机','手机和电脑使用同一可信网络。选好无线网卡，用手机相机扫描局域网二维码。不要分享配对链接。','checkPhone','查看二维码','lanChoice']]
+function guideView(){
+ const [title,text,ref,action]=guideSteps[step]
+ $('guideStep').textContent='FRAME　/　'+(step+1)+' of 4'
+ $('guideTitle').textContent=title;$('guideText').textContent=text
+ $('guideState').textContent=$(ref).textContent||'正在检查环境…'
+ $('guideAction').textContent=action;$('prevGuide').disabled=!step
+ $('nextGuide').textContent=step===3?'开始使用':'下一步'
+}
+$('guide').onclose=()=>localStorage.setItem('intro1','seen')
+$('guideBtn').onclick=()=>{step=0;guideView();$('guide').showModal()}
+$('skipGuide').onclick=()=>$('guide').close()
+$('prevGuide').onclick=()=>{if(step)step--;guideView()}
+$('nextGuide').onclick=()=>{if(step===3)return $('guide').close();step++;guideView()}
+$('guideAction').onclick=()=>{
+ const id=guideSteps[step][4]
+ if(id==='open'&&!$('open').getAttribute('href'))return
+ if(id!=='detect'&&id!=='open')$('guide').close()
+ $(id).click()
+}
+if(!localStorage.getItem('intro1')){
+ $('guideBtn').click()
+ call('detect').then(r=>{if(r.paths?.length){guideSteps[0][1]+=' 已找到 '+r.paths.length+' 个可能的目录，选择前请核实来源。';guideView()}}).catch(fail)
+}
+$('audit').onclick=async()=>{
+ $('audit').disabled=true;$('notice').textContent='正在核对常见模型和节点…'
+ try{
+ const r=await call('manage',JSON.stringify({action:'audit'}))
+ if(!r.warnings)throw Error(r.problem||'请重启新版后台')
+ $('auditRows').replaceChildren()
+ for(const x of r.warnings){
+ const el=document.createElement('p');el.textContent=x.title+'　'+x.issues.join('、');$('auditRows').append(el)
+ }
+ $('auditBox').hidden=false;$('auditBox').open=true
+ $('auditSummary').textContent='已检查 '+r.total+' 个可见模板，'+r.warnings.length+' 个需核对'
+ $('notice').textContent='仅检查节点与常见资源，不会执行工作流。'
+ }catch(e){$('notice').textContent=e.message}finally{$('audit').disabled=false}
+}
+$('stop').onclick=async()=>{
+ $('stop').disabled=true
+ try{
+ const r=await call('exitInfo').catch(()=>({}))
+ const text=(r.tasks==null?'无法确认队列状态。':r.tasks?'还有 '+r.tasks+' 个任务。退出后可能无法记录生成结果。':'当前队列空闲。')+(r.remote?'远程入口将关闭。':'')
+ if(!confirm(text+'退出 Frame 并断开手机？ComfyUI 将继续运行。'))return
+ await call('stop');clearInterval(timer)
+ document.body.textContent='正在确认 Frame 退出…'
+ for(let i=0;i<12;i++){
+ await new Promise(ok=>setTimeout(ok,300))
+ try{const res=await fetch('/desk',{cache:'no-store',signal:AbortSignal.timeout(1200)});if(res.ok)continue}
+ catch(e){if(e.name==='TimeoutError')continue}
+ document.body.textContent='控制中心已断开，可以关闭此页。';return
+ }
+ document.body.textContent='端口仍在响应，请重新打开 Frame 检查。'
+ }catch(e){fail(e)}finally{if($('stop'))$('stop').disabled=false}
+}
+refresh().catch(fail);update().catch(fail);timer=setInterval(()=>update().catch(fail),5000)
+let entries=[],picked,dragUid,coverValue
+function showSettings(x){
+ picked=x
+ $('settings').hidden=!x
+ if(!x)return
+ coverValue=x.cover||''
+ $('workflowCover').hidden=!coverValue
+ if(coverValue)$('workflowCover').src=coverValue
+ $('pickCover').value=''
+ $('origin').textContent=x.family+'　/　原名 '+x.original
+ $('titleEdit').value=x.title;$('groupEdit').value=x.group;$('rank').value=x.order??100
+ $('pinned').checked=!!x.pin;$('archive').textContent=x.hidden?'恢复显示':'隐藏'
+ $('report').textContent=''
+}
+function renderLibrary(uid=picked?.uid){
+ const q=$('query').value.toLowerCase().trim(),group=$('filter').value,v=$('view').value
+ const list=entries.filter(x=>(v==='hidden'?x.hidden:!x.hidden&&(v!=='pin'||x.pin))&&(!group||x.group===group)&&[x.title,x.original,x.group,x.family].join(' ').toLowerCase().includes(q))
+ const active=list.find(x=>x.uid===uid)||list[0]
+ showSettings(active)
+ $('names').title='拖动工作流可调整顺序';$('names').replaceChildren()
+ if(!list.length)$('names').textContent='没有匹配项。可切换筛选条件，或回到控制中心导入工作流。'
+ for(const x of list){
+ const b=document.createElement('button')
+ b.className=x===active?'dark':''
+ b.textContent=(x.pin?'★ ':'')+x.title
+ if(x.cover){
+ const img=new Image();img.src=x.cover;img.style.cssText='width:46px;height:46px;object-fit:cover;float:left;margin-right:10px';img.alt='';b.prepend(img)
+ }
+ b.draggable=true
+ b.ondragstart=e=>{dragUid=x.uid;e.dataTransfer.setData('text/plain',x.uid)}
+ b.ondragover=e=>e.preventDefault()
+ b.ondrop=e=>{e.preventDefault();if(dragUid&&dragUid!==x.uid)managerCall('move',{uid:dragUid,target:x.uid});dragUid=null}
+ b.ondragend=()=>dragUid=null
+ b.onclick=()=>renderLibrary(x.uid)
+ $('names').append(b)
+ }
+}
+async function managerCall(action='',data={}){
+ const uid=picked?.uid
+ $('notice').textContent=action==='check'?'正在读取 ComfyUI 节点清单…':'正在处理…'
+ try{
+ const r=await call('manage',JSON.stringify({action,uid,...data}))
+ if(r.problem)throw Error(r.problem)
+ if(r.items){
+ entries=r.items
+ const groups=[...new Set(entries.map(x=>x.group))]
+ const old=$('filter').value
+ $('filter').replaceChildren(new Option('全部分类',''),...groups.map(x=>new Option(x,x)))
+ $('groups').replaceChildren(...groups.map(x=>new Option(x,x)))
+ if(groups.includes(old)&&!action)$('filter').value=old
+ if(action==='save')$('query').value=''
+ renderLibrary(uid)
+ }
+ $('notice').textContent=r.result||('共 '+entries.length+' 个工作流 · 已隐藏 '+entries.filter(x=>x.hidden).length+' 个')
+ if(uid!==picked?.uid)return
+ if(r.issues)$('report').textContent=r.issues.join('\n')||'未发现缺失节点或常见模型文件。此检查不执行生图。'
+ if(r.nodes){
+ const a=document.createElement('a');a.download=picked.title.replace(/[\\/:*?"<>|]/g,'_')+'.json'
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(r.nodes,null,2)],{type:'application/json'}))
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+ }
+ }catch(e){$('notice').textContent='操作未完成 · '+e.message}
+}
+$('libraryBtn').onclick=()=>{$('manager').showModal();managerCall()}
+$('reload').onclick=()=>managerCall()
+for(const id of ['query','view','filter'])$(id).oninput=()=>renderLibrary()
+$('dropCover').onclick=()=>{coverValue='';$('workflowCover').hidden=true;$('pickCover').value=''}
+$('pickCover').onchange=async e=>{
+ const f=e.target.files[0],id=picked.uid
+ if(!f)return
+ const url=URL.createObjectURL(f)
+ try{
+ const img=new Image();img.src=url;await img.decode()
+ if(id!==picked.uid)return
+ const c=document.createElement('canvas');c.width=c.height=192
+ const s=Math.min(img.width,img.height)
+ c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,192,192)
+ coverValue=c.toDataURL('image/jpeg',0.76);$('workflowCover').src=coverValue;$('workflowCover').hidden=false
+ }catch{$('notice').textContent='无法读取图片'}finally{URL.revokeObjectURL(url)}
+}
+$('commit').onclick=()=>managerCall('save',{cover:coverValue,title:$('titleEdit').value,group:$('groupEdit').value,order:$('rank').value,pin:$('pinned').checked})
+$('archive').onclick=()=>managerCall('save',{hidden:!picked.hidden})
+$('check').onclick=()=>managerCall('check')
+$('export').onclick=()=>managerCall('export')
+let inviteTimer
+async function remoteCall(action,extra={}){
+ const r=await call('remote',JSON.stringify({action,...extra}))
+ if(r.problem)throw Error(r.problem)
+ return r
+}
+function remoteClick(id,fn){
+ $(id).onclick=async()=>{
+ $(id).busy=$(id).disabled=true;$('remoteNote').textContent=''
+ try{await fn()}catch(e){$('quickState').textContent='';$('remoteNote').textContent=e.message}finally{$(id).busy=$(id).disabled=false;if(id==='enableRemote')updateStart()}
+ }
+}
+let needList=false,selectedCount=0
+let statusSeq=0,flowSeq=0,wasActive=false
+function clearGrants(){
+ flowSeq++
+ selectedCount=0;$('enableRemote').disabled=true;$('grantHint').textContent="点击「刷新列表」重新选择工作流"
+ $('remoteFlows').replaceChildren()
+ $('remoteSearch').value=''
+ $('grantList').hidden=true
+ $('advancedRemote').checked=false
+ $('remotePass').value=''
+ $('remoteUser').value=''
+ $('remoteClients').replaceChildren()
+ $('remoteAddress').textContent=''
+ $('remoteNote').textContent=''
+ $('inviteNote').textContent=''
+ $('invitePic').hidden=true;$('invitePic').removeAttribute('src')
+ clearTimeout(inviteTimer)
+}
+function serveUrl(text){
+ const found=[...new Set(text.match(/https:\/\/[a-z0-9.-]+\.ts\.net(?=\/?(?:\s|$))/gi)||[])]
+ return found.length===1?found[0]:''
+}
+$('remoteUrl').onpaste=e=>{
+ if($('networkMode').value!=='ts')return
+ const value=serveUrl(e.clipboardData.getData('text'))
+ if(value){e.preventDefault();$('remoteUrl').value=value}
+}
+for(const b of document.querySelectorAll('#tsHelp .cmd button'))b.onclick=async()=>{
+ const code=b.previousElementSibling
+ try{await navigator.clipboard.writeText(code.textContent);b.textContent='已复制'}
+ catch{const r=document.createRange();r.selectNodeContents(code);getSelection().removeAllRanges();getSelection().addRange(r);b.textContent='按 Ctrl+C'}
+ setTimeout(()=>b.textContent='复制',2000)
+}
+let quickRetryAt=0
+function updateStart(){
+ const quick=$('networkMode').value==='quick'
+ const wait=quick?Math.max(0,Math.ceil((quickRetryAt-Date.now())/1000)):0
+ const btn=$('enableRemote')
+ btn.disabled=!selectedCount||!!wait||btn.busy||$('networkMode').disabled
+ btn.textContent=wait?'临时连接暂停 · '+Math.floor(wait/60)+':'+String(wait%60).padStart(2,'0'):quick?'开启快速连接并生成二维码':'开启个人远程入口'
+}
+setInterval(()=>{if(quickRetryAt){updateStart();if(Date.now()>=quickRetryAt)quickRetryAt=0}},1000)
+async function remoteState(){
+ const seq=++statusSeq
+ const s=await remoteCall('status')
+ if(seq!==statusSeq)return
+ if(wasActive&&!s.enabled&&!s.starting)clearGrants()
+ wasActive=!!(s.enabled||s.starting)
+ $('networkMode').disabled=!!s.starting
+ $('scanFlows').disabled=!!s.starting||!!$('scanFlows').busy
+ quickRetryAt=s.quickRetryAt||0;updateStart()
+ $('linkBadge').hidden=!s.enabled&&!s.starting
+ $('linkBadge').textContent=s.enabled?'已开启':s.starting?'启动中':''
+
+ $('cancelQuick').hidden=!s.starting
+ $('quickState').textContent=s.until?'临时扫码模式 · '+new Date(s.until).toLocaleString()+' 自动关闭':s.starting?s.notice||'':s.enabled||$('networkMode').value!=='quick'||$('remoteNote').textContent?'':s.notice||''
+ if(s.enabled&&!s.paired&&!$('invitePic').hidden){$('invitePic').hidden=true;$('invitePic').removeAttribute('src');clearTimeout(inviteTimer);$('inviteNote').textContent='配对码已使用或失效'}
+ if(needList&&!$('remotePanel').hidden&&!s.starting&&!s.enabled&&!$('scanFlows').busy){needList=false;$('scanFlows').onclick()}
+ $('remoteStart').hidden=s.enabled;$('remoteOn').hidden=!s.enabled
+ if(!s.enabled){$('invitePic').hidden=true;$('invitePic').removeAttribute('src');$('inviteNote').textContent='';return}
+ $('remoteAddress').textContent='本机入口已开启 · '+s.count+' 项授权。请在手机验证 '+s.url
+ $('remoteClients').replaceChildren()
+ for(const d of s.devices){
+ const p=document.createElement('p'),b=document.createElement('button')
+ p.textContent=d.name+' · '+new Date(d.last).toLocaleString()+' '
+ b.textContent='撤销';b.onclick=async()=>{try{await remoteCall('revoke',{id:d.id});await remoteState()}catch(e){fail(e)}}
+ p.append(b);$('remoteClients').append(p)
+ }
+}
+function connectionMode(remote){
+ $('lanPanel').hidden=remote
+ $('remotePanel').hidden=!remote
+ $('connections').classList.toggle('remoteMode',remote)
+ $('lanChoice').setAttribute('aria-pressed',String(!remote))
+ $('remoteChoice').setAttribute('aria-pressed',String(remote))
+ $('connectionHint').textContent=remote?'手机可使用移动数据。切换页面不会开启或关闭服务。':'手机和电脑连接同一 Wi-Fi 或个人热点后，扫码进入创作。'
+ if(remote){needList=$('grantList').hidden;remoteState().catch(fail)}
+}
+$('lanChoice').onclick=()=>connectionMode(false)
+$('remoteChoice').onclick=()=>connectionMode(true)
+remoteState().catch(fail)
+remoteClick('cancelQuick',()=>remoteCall('cancel'))
+setInterval(()=>{if(!document.hidden)remoteState().catch(fail)},3000)
+$('networkMode').onchange=()=>{
+ clearGrants()
+ $('remoteUrl').value='';$('remoteNote').textContent='';$('quickState').textContent=''
+ const ts=$('networkMode').value==='ts'
+ $('urlCaption').textContent=ts?'Tailscale Serve 返回的 HTTPS 地址':'Cloudflare Tunnel 已绑定的 HTTPS 域名'
+ $('remoteUrl').placeholder=ts?'https://电脑名.网络名.ts.net':'https://frame.example.com'
+
+ const quick=$('networkMode').value==='quick'
+ $('fixedHelp').hidden=$('manualHelp').hidden=quick;$('quickHelp').hidden=!quick
+ $('modeNotice').textContent=ts?'Tailscale 使用 VPN 组网并由第三方协调连接，可能经加密中继传输。两端需安装并登录，请先确认网络允许。':quick?'临时公网地址由 Cloudflare 分配，提示词和图片会经过该服务。仅供本人短时测试，请勿分享配对码。':'提示词和图片会经过 Cloudflare。请使用专用域名，并先配置仅本人可访问的 Access 策略。'
+ updateStart()
+ if(!$('remotePanel').hidden){needList=false;$('scanFlows').onclick()}
+ $('tsHelp').hidden=$('networkMode').value!=='ts';$('cfHelp').hidden=ts||quick;$('cfOk').checked=false}
+$('networkMode').onchange()
+$('remoteSearch').oninput=()=>{for(const row of $('remoteFlows').children)row.hidden=!row.textContent.toLowerCase().includes($('remoteSearch').value.toLowerCase())}
+function countGrants(){
+ selectedCount=$('remoteFlows').querySelectorAll('input:checked').length
+ $('grantHint').textContent='已选 '+selectedCount+' / '+$('remoteFlows').children.length+' 项'+(selectedCount?'':' · 请至少勾选一个工作流')
+ updateStart()
+}
+$('remoteFlows').onchange=countGrants
+remoteClick('scanFlows',async()=>{
+ const seq=++flowSeq
+ selectedCount=0
+ $('enableRemote').disabled=true
+ $('grantHint').textContent='正在读取工作流…'
+ $('grantList').hidden=true
+ $('remoteFlows').replaceChildren()
+ $('remoteSearch').value=''
+ let items
+ try{({items}=await remoteCall('list'))}catch(e){
+ if(seq===flowSeq)$('grantHint').textContent='读取失败，请检查 ComfyUI 连接后刷新列表。'+e.message
+ return
+ }
+ if(seq!==flowSeq)return
+ if(!items.length){$('grantHint').textContent='没有可用工作流，请先导入工作流或安装 Checkpoint，再刷新列表。';return}
+ for(const x of items){
+ const l=document.createElement('label'),c=document.createElement('input')
+ c.type='checkbox';c.value=x.id;l.append(c,x.title);$('remoteFlows').append(l)
+ }
+ $('grantList').hidden=false
+ countGrants()
+})
+remoteClick('enableRemote',async()=>{
+ const ids=[...$('remoteFlows').querySelectorAll('input:checked')].map(x=>x.value)
+ if(!ids.length)throw Error('请先读取并勾选工作流')
+ const quick=$('networkMode').value==='quick'
+ if(!confirm(quick?'确认允许 '+ids.length+' 项工作流通过临时公网入口使用？将校验并运行 cloudflared，组件缺失时会联网下载。请勿分享配对码或处理敏感内容。':'确认将 '+ids.length+' 个工作流授权给个人远程设备？请确认外部地址和转发规则。'))return
+ if(quick){$('quickState').textContent='正在准备连接…';$('cancelQuick').hidden=false}
+ const previous=flowSeq
+ try{await remoteCall('enable',{consent:quick,hours:Number($('quickHours').value),mode:$('networkMode').value,url:$('remoteUrl').value.trim(),protected:$('cfOk').checked,advanced:$('advancedRemote').checked,user:quick?'':$('remoteUser').value,password:quick?'':$('remotePass').value,ids})}catch(e){if(flowSeq===previous){clearGrants();needList=true;}if(quick&&e.message.includes('429'))await remoteState().catch(()=>{});throw e}finally{$('remotePass').value=''}
+ clearGrants()
+ await remoteState()
+ if(quick)await inviteNow()
+})
+async function inviteNow(){
+ const r=await remoteCall('invite')
+ $('invitePic').src=r.img;$('invitePic').hidden=false;$('inviteNote').textContent='仅限本人扫描。两分钟内有效，使用一次即失效。'
+ clearTimeout(inviteTimer);inviteTimer=setTimeout(()=>{$('invitePic').hidden=true;$('inviteNote').textContent='配对码已过期'},120000)
+}
+remoteClick('makeInvite',inviteNow)
+remoteClick('cancelInvite',async()=>{await remoteCall('cancelInvite');clearTimeout(inviteTimer);$('invitePic').hidden=true;$('invitePic').removeAttribute('src');$('inviteNote').textContent='配对码已作废'})
+remoteClick('listDevices',remoteState)
+remoteClick('disableRemote',async()=>{await remoteCall('disable');clearGrants();clearTimeout(inviteTimer);await remoteState()})
+</script><script>
+async function keepOpen(){
+ try{
+ const stream=await fetch('/live',{headers:{'X-Control':token}})
+ if(!stream.ok)return
+ const reader=stream.body.getReader()
+ while(!(await reader.read()).done){}
+ }catch{}
+ setTimeout(keepOpen,3500)
+}
+keepOpen()
+</script>
+</html>

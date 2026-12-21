@@ -1,0 +1,116 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frame · 远程创作</title>
+<style>
+*{box-sizing:border-box}body{--paper:white;--ink:#171716;--line:#dadad6;background:#f6f6f3;color:var(--ink);font:16px/1.6 system-ui,"Microsoft YaHei",sans-serif;margin:auto;padding:20px 15px 60px;max-width:720px}
+header,nav{display:flex;gap:10px;align-items:center;justify-content:space-between}b{font-size:26px;letter-spacing:-1px}small,p{font-size:14px;opacity:.82}
+button,input,select,textarea,a{font:inherit;border:1px solid var(--line);padding:11px 14px;border-radius:15px;color:inherit;background:var(--paper);min-width:0}
+button,a{cursor:pointer;text-align:center;text-decoration:none}input,select,textarea,label{display:block;width:100%}label,summary{margin:14px 0 6px;overflow-wrap:anywhere}textarea{resize:vertical;min-height:108px}
+.primary{background:var(--ink);color:var(--paper);display:block;width:100%;margin:18px 0}button:disabled{opacity:.45}
+h2{font-size:19px;margin-top:24px}section{border-top:1px solid var(--line);margin-top:14px}
+img{width:100%;max-height:76vh;object-fit:contain;border-radius:18px;margin:14px 0;display:block}
+#results:empty{display:none}#results{margin:12px 0 24px}#results a{display:block}
+#recent button{display:block;margin:6px 0;width:100%;overflow-wrap:anywhere;text-align:left}
+#advanced{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#advanced label{font-size:14px}#advanced input{font-size:16px}
+[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){body{--ink:#f4f4f2;--paper:#242426;--line:#414143;background:#141415}}
+</style>
+<header><b>◩ Frame</b><small>个人远程创作</small><button id="exit" hidden>退出</button></header>
+<p id="msg" role="status">正在连接…</p>
+<section id="auth" hidden><h2>连接自己的电脑</h2>
+<label>设备名称<input id="device" maxlength="40" value="我的手机"></label>
+<div id="credentials"><label>账号<input id="user" autocomplete="username"></label><label>密码<input type="password" id="pass" autocomplete="current-password"></label></div>
+<button class="primary" id="login">登录</button><p>可在电脑控制中心生成一次性配对码。仅在自己的设备上登录，关闭远程入口或重启 Frame 后需要重新配对。</p></section>
+<section id="studio" hidden>
+<div id="results"></div><label>工作流<select id="flow"></select></label>
+<div id="text"></div><details id="params"><summary>采样与 LoRA 参数</summary><div id="advanced"></div></details>
+<button class="primary" id="run" disabled>生成图片 ↗</button>
+<nav><h2>本设备任务</h2><button id="reload">刷新</button></nav><div id="recent"></div></section>
+<script>
+const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t
+let invite=new URLSearchParams(location.hash.slice(1)).get('invite'),inputs=[],ver=0,watch=0,urls=[]
+history.replaceState(null,'','/')
+const showLogin=()=>{
+ ver++;watch++;inputs=[];clearImages()
+ for(const id of ['flow','recent','text','advanced'])$(id).replaceChildren()
+ $('studio').hidden=$('exit').hidden=true;$('auth').hidden=false;$('credentials').hidden=!!invite;$('login').textContent=invite?'确认绑定此设备':'登录'}
+async function api(path,data={}){
+ 
+ const r=await fetch('/'+path,{method:'POST',headers:{'X-Frame-App':'1','Content-Type':'application/json'},body:JSON.stringify(data),redirect:'error'})
+ if(r.ok&&path==='image')return r.blob()
+ const reply=await r.json()
+ if(!r.ok){if(r.status===401)showLogin();throw Error(reply.error||'访问失败')}
+ return reply
+}
+function fail(e){say(e.message||'连接失败，请检查私人网络或重新登录')}
+function clearImages(){for(const u of urls)URL.revokeObjectURL(u);urls=[];$('results').replaceChildren()}
+async function loadFields(){
+ const n=++ver
+ $('run').disabled=true;inputs=[]
+ $('text').replaceChildren();$('advanced').replaceChildren()
+ const {fields}=await api('fields',{id:$('flow').value})
+ if(n!==ver)return
+ for(const f of fields){
+ const l=document.createElement('label'),t=f.min==null,el=document.createElement(t?'textarea':'input')
+ l.textContent=f.label
+ if(!t){el.type='number';el.min=f.min;el.max=Math.max(f.max,f.value);el.step='any';el.required=true}
+ el.value=f.value;l.append(el);$(t?'text':'advanced').append(l);inputs.push(el)
+ }
+ $('params').hidden=!$('advanced').children.length
+ $('run').disabled=false
+ say(fields.some(f=>f.min==null)?'已连接 · 请确认提示词':'未识别可编辑提示词，将沿用电脑工作流内容')
+}
+async function refresh(first=false){
+ const {items,jobs}=await api('list')
+ $('auth').hidden=true;$('exit').hidden=$('studio').hidden=false
+ $('recent').replaceChildren()
+ for(const [i,j] of jobs.reverse().entries()){
+ const b=document.createElement('button');b.textContent=(jobs.length-i)+' · '+j.title
+ b.onclick=()=>view(j.key).catch(fail);$('recent').append(b)
+ }
+ if(first){$('flow').replaceChildren(...items.map(x=>new Option(x.title,x.id)));await loadFields()}
+}
+async function view(key){
+ const n=++watch
+ clearImages()
+ for(let i=0;i<300&&n===watch;i++){
+ const job=await api('job',{key})
+ if(n!==watch)return
+ if(job.pending){say('排队或生成中 · '+(i*2)+' 秒');await new Promise(ok=>setTimeout(ok,2000));continue}
+ say(job.files.length?'已生成 '+job.files.length+' 张':'没有可保存图片，请检查电脑任务及 SaveImage 节点')
+ for(const id of job.files){
+ const blob=await api('image',{key:id});if(n!==watch)return
+ const u=URL.createObjectURL(blob),img=new Image(),a=document.createElement('a')
+ urls.push(u);img.src=u;img.alt='生成结果';a.href=u;a.download='Frame-'+id.slice(0,8)+'.'+blob.type.split('/')[1];a.textContent='下载原图'
+ $('results').append(img,a)
+ }
+ return
+ }
+ if(n===watch)say('等待时间较长，稍后点下方任务查看结果')
+}
+$('login').onclick=async()=>{
+ $('login').disabled=true
+ try{await api('login',{name:$('device').value,invite,user:$('user').value,password:$('pass').value});invite=null;await refresh(true)}
+ catch(e){fail(e)}finally{$('pass').value='';$('login').disabled=false}
+}
+$('exit').onclick=async()=>{try{await api('logout');location.replace('/')}catch(e){fail(e)}}
+$('flow').onchange=()=>loadFields().catch(fail)
+$('reload').onclick=()=>refresh().catch(fail)
+$('run').onclick=async()=>{
+ if(inputs.some(el=>!el.reportValidity()))return
+ $('run').disabled=$('flow').disabled=true;say('正在提交…')
+ try{
+ const {key}=await api('run',{id:$('flow').value,values:inputs.map(el=>el.type==='number'?el.valueAsNumber:el.value)})
+ await refresh();view(key).catch(fail)
+ }catch(e){fail(e)}finally{$('run').disabled=$('flow').disabled=false}
+}
+let checkingSession=false
+async function checkSession(){
+ if(checkingSession||document.hidden||$('studio').hidden)return
+ checkingSession=true
+ try{await api('list')}catch{showLogin();say('连接中断或授权失效，请检查电脑端并刷新页面。')}
+ finally{checkingSession=false}
+}
+setInterval(checkSession,10000)
+document.addEventListener('visibilitychange',checkSession)
+if(invite){showLogin();say('请确认这是自己电脑生成的二维码')}else refresh(true).catch(fail)
+</script></html>

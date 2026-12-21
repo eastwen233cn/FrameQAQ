@@ -1,0 +1,17 @@
+/comfy-*.txt
+/auto-exit.txt
+/Frame-error.txt
+/frame-*.json
+/workflows/
+/network/
+/mobile_templates/
+/mobile_spec.json
+*.log
+*.tmp
+*.pid
+*.zip
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db
